@@ -1,4 +1,4 @@
-import type { AuthError } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type AuthError } from '@supabase/supabase-js';
 import type { TranslationKey } from '../i18n/types';
 
 // Codici ufficiali restituiti da Supabase Auth (@supabase/auth-js ErrorCode).
@@ -29,7 +29,25 @@ const MESSAGE_FALLBACKS: Array<[RegExp, TranslationKey]> = [
   [/expired|invalid.*(token|link|code)/i, 'auth.errors.invalidOrExpiredLink'],
 ];
 
+// Servizio irraggiungibile: errore di rete, progetto Supabase in pausa (DNS/
+// connessione che fallisce o 5xx dal gateway) — non un errore dell'utente.
+const NETWORK_MESSAGE = /failed to fetch|fetch failed|network ?error|networkerror|load failed|timeout|timed out/i;
+
+function isServiceUnavailable(error: AuthError): boolean {
+  if (isAuthRetryableFetchError(error)) return true;
+  if (typeof error.status === 'number' && (error.status === 0 || error.status >= 500)) return true;
+  return NETWORK_MESSAGE.test(error.message);
+}
+
+/** Per eccezioni lanciate (invece che restituite) da fetch/supabase-js. */
+export function mapThrownAuthError(err: unknown): TranslationKey {
+  const message = err instanceof Error ? err.message : String(err);
+  if (NETWORK_MESSAGE.test(message) || err instanceof TypeError) return 'auth.errors.serviceUnavailable';
+  return 'auth.errors.generic';
+}
+
 export function mapAuthError(error: AuthError): TranslationKey {
+  if (isServiceUnavailable(error)) return 'auth.errors.serviceUnavailable';
   if (error.code && error.code in CODE_MAP) return CODE_MAP[error.code];
   for (const [pattern, key] of MESSAGE_FALLBACKS) {
     if (pattern.test(error.message)) return key;

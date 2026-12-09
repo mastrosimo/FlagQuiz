@@ -5,6 +5,7 @@ import { Button } from '../components/common/Button';
 import { FormField } from '../components/auth/FormField';
 import { useTranslation } from '../i18n/useTranslation';
 import { useAuthStore } from '../store/authStore';
+import { withNext } from '../utils/authRedirect';
 import { generateMatchCode, isValidMatchCode, normalizeMatchCode } from '../duel/codeGenerator';
 
 /**
@@ -25,7 +26,7 @@ export function OnlinePage() {
   const [joinCode, setJoinCode] = useState('');
   const [joinError, setJoinError] = useState(false);
 
-  const goToLogin = () => navigate('/login', { state: { from: '/online' } });
+  const goToLogin = () => navigate(withNext('/login', '/online'));
 
   const handleCreate = () => {
     if (authStatus !== 'authenticated') {

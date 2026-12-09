@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../../components/auth/AuthLayout';
 import { FormField } from '../../components/auth/FormField';
 import { AlertBanner } from '../../components/auth/AlertBanner';
@@ -8,6 +8,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { useAuthStore } from '../../store/authStore';
 import { signUp, resendConfirmationEmail } from '../../services/authService';
 import { isValidEmail, MIN_PASSWORD_LENGTH } from '../../utils/validation';
+import { getNextFromSearch, withNext } from '../../utils/authRedirect';
 import type { TranslationKey } from '../../i18n/types';
 
 type FieldErrors = { email?: string; password?: string; confirmPassword?: string };
@@ -15,6 +16,9 @@ type FieldErrors = { email?: string; password?: string; confirmPassword?: string
 export function SignupPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
+  const next = getNextFromSearch(location.search);
+  const redirectTo = next ?? '/';
   const status = useAuthStore((state) => state.status);
 
   const [email, setEmail] = useState('');
@@ -27,8 +31,8 @@ export function SignupPage() {
   const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent'>('idle');
 
   useEffect(() => {
-    if (status === 'authenticated' && !awaitingConfirmation) navigate('/', { replace: true });
-  }, [status, awaitingConfirmation, navigate]);
+    if (status === 'authenticated' && !awaitingConfirmation) navigate(redirectTo, { replace: true });
+  }, [status, awaitingConfirmation, navigate, redirectTo]);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -44,7 +48,7 @@ export function SignupPage() {
     if (Object.keys(errors).length > 0) return;
 
     setSubmitting(true);
-    const result = await signUp(email.trim(), password);
+    const result = await signUp(email.trim(), password, next);
     setSubmitting(false);
 
     if (result.errorKey) {
@@ -55,12 +59,12 @@ export function SignupPage() {
       setAwaitingConfirmation(true);
       return;
     }
-    navigate('/', { replace: true });
+    navigate(redirectTo, { replace: true });
   };
 
   const handleResend = async () => {
     setResendState('sending');
-    await resendConfirmationEmail(email.trim());
+    await resendConfirmationEmail(email.trim(), next);
     setResendState('sent');
   };
 
@@ -130,7 +134,7 @@ export function SignupPage() {
 
       <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
         {t('auth.signup.hasAccount')}{' '}
-        <Link to="/login" className="font-semibold text-brand-600 hover:underline dark:text-brand-400">
+        <Link to={withNext('/login', next)} className="font-semibold text-brand-600 hover:underline dark:text-brand-400">
           {t('auth.signup.loginLink')}
         </Link>
       </p>

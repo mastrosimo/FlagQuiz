@@ -8,6 +8,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { useAuthStore } from '../../store/authStore';
 import { signIn, resendConfirmationEmail } from '../../services/authService';
 import { isValidEmail } from '../../utils/validation';
+import { getNextFromSearch, sanitizeNext, withNext } from '../../utils/authRedirect';
 import type { TranslationKey } from '../../i18n/types';
 
 export function LoginPage() {
@@ -15,7 +16,8 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const status = useAuthStore((state) => state.status);
-  const redirectTo = (location.state as { from?: string } | null)?.from ?? '/';
+  const redirectTo =
+    getNextFromSearch(location.search) ?? sanitizeNext((location.state as { from?: string } | null)?.from) ?? '/';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -111,7 +113,7 @@ export function LoginPage() {
 
       <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
         {t('auth.login.noAccount')}{' '}
-        <Link to="/signup" className="font-semibold text-brand-600 hover:underline dark:text-brand-400">
+        <Link to={withNext('/signup', redirectTo === '/' ? null : redirectTo)} className="font-semibold text-brand-600 hover:underline dark:text-brand-400">
           {t('auth.login.signupLink')}
         </Link>
       </p>

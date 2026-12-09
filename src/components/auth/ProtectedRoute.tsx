@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { Spinner } from '../common/Spinner';
+import { withNext } from '../../utils/authRedirect';
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const status = useAuthStore((state) => state.status);
@@ -16,7 +17,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   }
 
   if (status === 'guest') {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    return <Navigate to={withNext('/login', `${location.pathname}${location.search}`)} replace />;
   }
 
   return <>{children}</>;

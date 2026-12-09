@@ -534,7 +534,7 @@ export const it: Translations = {
       rateLimited: 'Troppi tentativi. Riprova tra qualche minuto.',
       samePassword: 'La nuova password deve essere diversa da quella attuale.',
       invalidOrExpiredLink: 'Il link non è più valido o è scaduto.',
-      serviceUnavailable: 'Servizio di autenticazione non disponibile al momento.',
+      serviceUnavailable: 'Servizio di accesso temporaneamente non disponibile, riprova tra qualche minuto.',
       generic: 'Si è verificato un errore. Riprova.',
     },
   },

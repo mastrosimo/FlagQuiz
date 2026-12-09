@@ -532,7 +532,7 @@ export const en: Translations = {
       rateLimited: 'Too many attempts. Try again in a few minutes.',
       samePassword: 'The new password must be different from the current one.',
       invalidOrExpiredLink: 'This link is no longer valid or has expired.',
-      serviceUnavailable: 'Authentication service is currently unavailable.',
+      serviceUnavailable: 'Sign-in service temporarily unavailable, please try again in a few minutes.',
       generic: 'Something went wrong. Please try again.',
     },
   },
