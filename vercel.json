@@ -1,6 +1,27 @@
 {
-  "crons": [{ "path": "/api/keepalive", "schedule": "0 8 * * 1,4" }],
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.flagquiz.eu"
+        }
+      ],
+      "destination": "https://flagquiz.eu/$1",
+      "permanent": true
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/keepalive",
+      "schedule": "0 8 * * 1,4"
+    }
+  ],
   "rewrites": [
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
   ]
 }

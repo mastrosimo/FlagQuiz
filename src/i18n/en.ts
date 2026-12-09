@@ -45,6 +45,13 @@ export const en: Translations = {
     stats: 'Stats',
     achievements: 'Achievements',
     settings: 'Settings',
+    privacy: 'Privacy',
+    terms: 'Terms',
+  },
+  notFound: {
+    title: 'Page not found',
+    description: 'The page you are looking for does not exist or has been moved.',
+    backHome: 'Back to home',
   },
   theme: {
     toggleToDark: 'Switch to dark mode',
@@ -647,8 +654,14 @@ export const en: Translations = {
     disconnected: {
       title: 'Opponent disconnected',
       reconnectButton: '🧪 Simulate reconnection',
+      leaveButton: 'Back to Online',
+    },
+    leave: {
+      button: 'Leave match',
+      confirm: 'Do you really want to leave the match? Your opponent will see that you left.',
     },
     result: {
+      xpGained: 'XP earned: +{{xp}} XP',
       victory: '🏆 You won',
       defeat: '💀 You lost',
       draw: '🤝 Draw',

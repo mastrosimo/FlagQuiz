@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useMasteryStore } from '../../store/masteryStore';
 import { MASTERY_LEVEL_META } from '../../utils/mastery';
@@ -11,6 +12,17 @@ export function MasteryLevelUpToast() {
   const clearLastLevelUps = useMasteryStore((state) => state.clearLastLevelUps);
   const { playUnlock } = useSound();
   const { t, locale } = useTranslation();
+  const { pathname } = useLocation();
+  const previousPathname = useRef(pathname);
+
+  // I level-up nascono a fine partita e si mostrano sui risultati: lasciando
+  // quella pagina (es. "Rigioca") non devono restare a schermo.
+  useEffect(() => {
+    if (previousPathname.current !== pathname && previousPathname.current === '/results') {
+      clearLastLevelUps();
+    }
+    previousPathname.current = pathname;
+  }, [pathname, clearLastLevelUps]);
 
   useEffect(() => {
     if (lastLevelUps.length === 0) return;
@@ -22,7 +34,12 @@ export function MasteryLevelUpToast() {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex flex-col items-center gap-2 px-4">
       <AnimatePresence>
-        {lastLevelUps.map((event, index) => {
+        {/* Un solo toast per volta (il piu' alto di livello) con contatore dei
+            restanti: una decina di toast impilati coprirebbe la pagina. */}
+        {[...lastLevelUps]
+          .sort((a, b) => Number(b.level === 'master') - Number(a.level === 'master'))
+          .slice(0, 1)
+          .map((event, index) => {
           const country = COUNTRY_BY_CODE[event.code];
           if (!country) return null;
           const meta = MASTERY_LEVEL_META[event.level];
@@ -30,7 +47,7 @@ export function MasteryLevelUpToast() {
 
           return (
             <motion.div
-              key={`${event.code}-${event.level}`}
+              key="mastery-level-up"
               initial={{ opacity: 0, y: -24, scale: 0.9 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -24, scale: 0.9 }}
@@ -45,6 +62,11 @@ export function MasteryLevelUpToast() {
                 </p>
                 <p className="font-display font-bold">
                   {country.name[locale]} · {t(meta.labelKey)}
+                  {lastLevelUps.length > 1 && (
+                    <span className="ml-2 rounded-full bg-white/25 px-2 py-0.5 text-xs font-bold">
+                      +{lastLevelUps.length - 1}
+                    </span>
+                  )}
                 </p>
               </div>
             </motion.div>

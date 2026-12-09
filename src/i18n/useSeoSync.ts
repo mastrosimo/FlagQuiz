@@ -8,6 +8,8 @@ function setMeta(selector: string, attribute: 'content', value: string) {
 }
 
 const SEO_ROUTE_PREFIXES = ['/it', '/en'];
+// Pagine che impostano il proprio <title> tramite usePageMeta.
+const OWN_TITLE_PATHS = ['/privacy', '/terms'];
 
 export function useSeoSync() {
   const { t, locale } = useTranslation();
@@ -17,6 +19,11 @@ export function useSeoSync() {
     // Locale-prefixed SEO pages (home/continent/country) own their full meta
     // tag set via useSeoMeta — skip the generic sitewide sync there.
     if (SEO_ROUTE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+      return;
+    }
+
+    if (OWN_TITLE_PATHS.includes(pathname)) {
+      document.documentElement.lang = locale;
       return;
     }
 

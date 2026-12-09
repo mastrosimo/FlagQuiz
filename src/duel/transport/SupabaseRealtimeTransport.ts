@@ -75,6 +75,10 @@ export class SupabaseRealtimeTransport implements DuelTransport {
   private destroyed = false;
 
   private opponentPresent = false;
+  // true dopo che OPPONENT_DISCONNECTED e' stato emesso: serve per emettere
+  // OPPONENT_RECONNECTED al ritorno (prima lo faceva solo se il timer di
+  // tolleranza era ancora pendente, lasciando l'overlay fisso per sempre).
+  private opponentMarkedDisconnected = false;
   private opponentDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private roundTickInterval: ReturnType<typeof setInterval> | null = null;
   private resolvedRoundIndex = -1;
@@ -111,6 +115,7 @@ export class SupabaseRealtimeTransport implements DuelTransport {
   private readonly handleVisibilityChange = (): void => {
     if (document.visibilityState !== 'visible' || !this.code || this.destroyed) return;
     void this.hydrateExistingPlayers(this.code);
+    void this.hydrateAnswers(this.code);
     void this.hydrateMatch(this.code);
   };
 
@@ -122,6 +127,13 @@ export class SupabaseRealtimeTransport implements DuelTransport {
       p_question_count: DUEL_QUESTION_COUNT,
       p_time_limit_ms: DUEL_TIME_LIMIT_MS,
     });
+    if (error?.code === '23505') {
+      // Codice gia' esistente: succede ricaricando la pagina dell'host, perche'
+      // l'intent 'create' resta in history.state e il reload ripete la
+      // creazione. Se la partita e' la sua, joinMatch e' idempotente e lo
+      // riaggancia (altrimenti fallisce con un errore vero).
+      return this.joinMatch(matchCode);
+    }
     if (error || !data) throw new Error(error?.message ?? 'duel_create_failed');
     this.localRole = 'host';
     return this.afterConnect(data as DuelMatchRow);
@@ -131,7 +143,10 @@ export class SupabaseRealtimeTransport implements DuelTransport {
     if (!supabase) throw new Error('supabase_not_configured');
     const { data, error } = await supabase.rpc('join_duel_match', { p_code: code });
     if (error || !data) throw new Error(error?.message ?? 'duel_join_failed');
-    this.localRole = 'guest';
+    // Il ruolo si ricava dalla partita, non dal fatto di aver chiamato join:
+    // join_duel_match e' idempotente anche per l'host che ricarica la pagina,
+    // e scambiarlo per guest invertiva vincitore e schermata finale.
+    this.localRole = (data as DuelMatchRow).created_by === this.userId ? 'host' : 'guest';
     return this.afterConnect(data as DuelMatchRow);
   }
 
@@ -262,7 +277,17 @@ export class SupabaseRealtimeTransport implements DuelTransport {
       });
     });
 
+    // Ogni nuovo ingresso in stanza riparte da "non pronto" (solo in lobby,
+    // lo impone la funzione SQL): un Pronto rimasto da una sessione
+    // precedente farebbe partire la partita mentre si sta ancora rientrando.
+    await supabase.rpc('reset_duel_ready', { p_code: code }).then(
+      (res) => {
+        if (res.error) console.warn('[duel] reset_duel_ready non riuscita:', res.error.message);
+      },
+      () => undefined,
+    );
     await this.hydrateExistingPlayers(code);
+    await this.hydrateAnswers(code);
     const alreadyFinished = await this.hydrateMatch(code);
     if (!alreadyFinished) this.startRoundTick();
   }
@@ -275,6 +300,33 @@ export class SupabaseRealtimeTransport implements DuelTransport {
     if (!supabase) return;
     const { data } = await supabase.from('duel_players').select('*').eq('match_code', code);
     (data as DuelPlayerRow[] | null)?.forEach((row) => this.handlePlayerChange(row));
+  }
+
+  // Storico delle risposte dal database (fonte unica per entrambi i
+  // giocatori). Senza questo, dopo un reload a meta' partita il riepilogo
+  // domanda per domanda conteneva solo le risposte arrivate DOPO il reload, e
+  // i punteggi "in mostra" (derivati da quello storico) cambiavano a ogni
+  // nuova risposta. Emette solo ANSWER_RESULT: non innesca la risoluzione dei
+  // round (e' compito di handleAnswerInsert per le risposte live).
+  private async hydrateAnswers(code: string): Promise<void> {
+    if (!supabase) return;
+    const { data } = await supabase.from('duel_answers').select('*').eq('match_code', code);
+    (data as DuelAnswerRow[] | null)?.forEach((row) => {
+      if (this.destroyed) return;
+      this.emit({
+        type: 'ANSWER_RESULT',
+        playerId: row.user_id === this.userId ? 'local' : 'opponent',
+        questionIndex: row.question_index,
+        record: {
+          code: row.answer_code,
+          correct: row.correct,
+          timeMs: row.time_ms,
+          points: row.points,
+          comboMultiplier: row.combo_multiplier,
+          timedOut: row.timed_out,
+        },
+      });
+    });
   }
 
   // Stesso principio di hydrateExistingPlayers, ma per lo stato della
@@ -320,14 +372,14 @@ export class SupabaseRealtimeTransport implements DuelTransport {
     // "pronto" per il giocatore locale, setReady() stessa non lo emette mai
     // in modo ottimistico (si affida solo al dato reale del database).
     if (playerId === 'local') {
-      if (row.ready) this.emit({ type: 'PLAYER_READY', playerId: 'local' });
+      this.emit({ type: 'PLAYER_READY', playerId: 'local', ready: row.ready });
       return;
     }
     if (!this.opponentPresent) {
       this.opponentPresent = true;
       this.emit({ type: 'OPPONENT_JOINED', name: row.display_name });
     }
-    if (row.ready) this.emit({ type: 'PLAYER_READY', playerId: 'opponent' });
+    this.emit({ type: 'PLAYER_READY', playerId: 'opponent', ready: row.ready });
   }
 
   private handleMatchChange(row: DuelMatchRow | undefined): void {
@@ -387,7 +439,15 @@ export class SupabaseRealtimeTransport implements DuelTransport {
       this.matchFinishedEmitted = true;
       this.clearRoundTick();
       const winnerId: DuelPlayerId | 'draw' = row.winner === 'draw' ? 'draw' : row.winner === this.localRole ? 'local' : 'opponent';
-      const emitFinished = () => this.emit({ type: 'MATCH_FINISHED', winnerId });
+      // Prima di mostrare la schermata finale si rileggono dal database
+      // punteggi e storico risposte: tabella e riepilogo vengono entrambi
+      // dalla stessa fonte server, quindi identici per i due giocatori anche
+      // se qualche evento realtime e' arrivato in ritardo o non e' arrivato.
+      const emitFinished = () => {
+        void Promise.all([this.hydrateExistingPlayers(this.code ?? ''), this.hydrateAnswers(this.code ?? '')]).finally(() =>
+          this.emit({ type: 'MATCH_FINISHED', winnerId }),
+        );
+      };
 
       // Stessa corsa del blocco 'playing' sopra, ma sull'ULTIMO round: la
       // partita puo' passare a 'finished' prima che la propria
@@ -518,6 +578,9 @@ export class SupabaseRealtimeTransport implements DuelTransport {
   private async reconnectTo(match: DuelMatchRow): Promise<void> {
     if (this.channel) await supabase?.removeChannel(this.channel);
     this.opponentPresent = false;
+    this.opponentMarkedDisconnected = false;
+    if (this.opponentDisconnectTimer) clearTimeout(this.opponentDisconnectTimer);
+    this.opponentDisconnectTimer = null;
     this.resolvedRoundIndex = -1;
     this.lastRoundResolvedAt = null;
     this.lastCountdownEndsAtMs = null;
@@ -555,13 +618,17 @@ export class SupabaseRealtimeTransport implements DuelTransport {
       if (this.opponentDisconnectTimer) {
         clearTimeout(this.opponentDisconnectTimer);
         this.opponentDisconnectTimer = null;
+      }
+      if (this.opponentMarkedDisconnected) {
+        this.opponentMarkedDisconnected = false;
         this.emit({ type: 'OPPONENT_RECONNECTED' });
       }
-    } else if (this.opponentPresent && !this.opponentDisconnectTimer) {
+    } else if (this.opponentPresent && !this.opponentDisconnectTimer && !this.opponentMarkedDisconnected) {
       // Tolleranza prima di considerarlo disconnesso davvero: un refresh
       // veloce della pagina non deve mostrare l'overlay.
       this.opponentDisconnectTimer = setTimeout(() => {
         this.opponentDisconnectTimer = null;
+        this.opponentMarkedDisconnected = true;
         this.emit({ type: 'OPPONENT_DISCONNECTED' });
       }, PRESENCE_DISCONNECT_GRACE_MS);
     }

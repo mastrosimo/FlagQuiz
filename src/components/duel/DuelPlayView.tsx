@@ -6,6 +6,7 @@ import { Timer } from '../quiz/Timer';
 import { AnswerFeedback } from '../../components/feedback/AnswerFeedback';
 import { DuelOpponentStatus } from './DuelOpponentStatus';
 import { DuelMockControls } from './DuelMockControls';
+import { DuelLeaveButton } from './DuelLeaveButton';
 import { useDuelSession } from '../../duel/useDuelSession';
 import { useRemainingSeconds } from '../../duel/useCountdown';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -141,6 +142,10 @@ export function DuelPlayView() {
             onClick={() => submitAnswer(option.code)}
           />
         ))}
+      </div>
+
+      <div className="mt-6 text-center">
+        <DuelLeaveButton confirm />
       </div>
 
       {mockControls && <DuelMockControls controls={mockControls} />}

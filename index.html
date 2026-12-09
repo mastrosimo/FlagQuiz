@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
@@ -34,7 +35,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Placeholder visibile finche' il JS non e' caricato (connessioni lente): React lo sostituisce al mount. -->
+      <div style="display:flex;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-family:system-ui,sans-serif;color:#4f46e5">
+        <div style="font-size:48px">🚩</div>
+        <div style="font-size:24px;font-weight:800">FlagQuiz</div>
+      </div>
+      <noscript><p style="text-align:center;font-family:system-ui,sans-serif">FlagQuiz richiede JavaScript / requires JavaScript.</p></noscript>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

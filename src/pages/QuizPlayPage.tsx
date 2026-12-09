@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import type { QuizConfig, QuizSessionResult } from '../types';
-import { useQuizEngine } from '../hooks/useQuizEngine';
+import { useQuizEngine, type QuizState } from '../hooks/useQuizEngine';
+import { clearQuizSession } from '../utils/quizSession';
 import { useSound } from '../hooks/useSound';
 import { FlagCard } from '../components/quiz/FlagCard';
 import { CapitalPromptCard } from '../components/quiz/CapitalPromptCard';
@@ -20,11 +21,20 @@ const NEXT_DELAY_MS = 1200;
 interface QuizPlayPageProps {
   config: QuizConfig;
   onFinish: (result: QuizSessionResult) => void;
+  /** Stato ripristinato dopo un refresh della pagina (se presente). */
+  restored?: QuizState | null;
 }
 
-export function QuizPlayPage({ config, onFinish }: QuizPlayPageProps) {
+export function QuizPlayPage({ config, onFinish, restored = null }: QuizPlayPageProps) {
   const { state, currentQuestion, questionNumber, totalQuestions, answer, next, result } =
-    useQuizEngine(config);
+    useQuizEngine(config, restored);
+
+  // Uscendo dalla pagina (navigazione interna, fine partita) la partita salvata
+  // non serve piu'. Un refresh invece non esegue il cleanup: resta ripristinabile.
+  useEffect(() => {
+    const kind = config.quizType === 'capital' ? 'capital' : 'flag';
+    return () => clearQuizSession(kind);
+  }, [config.quizType]);
   const { playCorrect, playWrong, playComplete } = useSound();
   const { t, locale } = useTranslation();
   const finishedRef = useRef(false);

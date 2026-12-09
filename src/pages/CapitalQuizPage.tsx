@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { QuizConfig, QuizMode, QuizSessionResult } from '../types';
 import { QuizSetupPage } from './QuizSetupPage';
 import { QuizPlayPage } from './QuizPlayPage';
+import type { QuizState } from '../hooks/useQuizEngine';
+import { isPageReload, loadQuizSession } from '../utils/quizSession';
 
 interface CapitalQuizNavState {
   presetMode?: QuizMode;
@@ -24,7 +26,12 @@ export function CapitalQuizPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const navState = location.state as CapitalQuizNavState | null;
-  const [config, setConfig] = useState<QuizConfig | null>(navState?.presetConfig ?? null);
+  const restored = useMemo(
+    () => (!navState?.presetConfig && isPageReload() ? loadQuizSession<QuizState>('capital') : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [config, setConfig] = useState<QuizConfig | null>(navState?.presetConfig ?? restored?.config ?? null);
 
   const handleFinish = (result: QuizSessionResult) => {
     navigate('/results', { state: { result, config } });
@@ -34,5 +41,6 @@ export function CapitalQuizPage() {
     return <QuizSetupPage quizType="capital" presetMode={navState?.presetMode} onStart={setConfig} />;
   }
 
-  return <QuizPlayPage config={config} onFinish={handleFinish} />;
+  const restoredState = restored && config === restored.config ? restored.state : null;
+  return <QuizPlayPage config={config} onFinish={handleFinish} restored={restoredState} />;
 }

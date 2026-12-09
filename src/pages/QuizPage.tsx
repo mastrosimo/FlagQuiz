@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { QuizConfig, QuizMode, QuizSessionResult } from '../types';
 import { useProfileStore } from '../store/profileStore';
@@ -11,6 +11,8 @@ import { buildDailyChallengeConfig } from '../data/modes';
 import { getTodayKey } from '../utils/questionGenerator';
 import { QuizSetupPage } from './QuizSetupPage';
 import { QuizPlayPage } from './QuizPlayPage';
+import type { QuizState } from '../hooks/useQuizEngine';
+import { isPageReload, loadQuizSession } from '../utils/quizSession';
 import { DailyChallengeDonePage } from './DailyChallengeDonePage';
 import { Button } from '../components/common/Button';
 import { useTranslation } from '../i18n/useTranslation';
@@ -24,7 +26,13 @@ export function QuizPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const navState = location.state as QuizNavState | null;
-  const [config, setConfig] = useState<QuizConfig | null>(navState?.presetConfig ?? null);
+  // Dopo un refresh a meta' partita si riprende da dove si era (sessionStorage).
+  const restored = useMemo(
+    () => (!navState?.presetConfig && isPageReload() ? loadQuizSession<QuizState>('flag') : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [config, setConfig] = useState<QuizConfig | null>(navState?.presetConfig ?? restored?.config ?? null);
   const recordSession = useProfileStore((state) => state.recordSession);
   const checkAchievements = useProfileStore((state) => state.checkAchievements);
   const completeDailyChallenge = useProfileStore((state) => state.completeDailyChallenge);
@@ -60,6 +68,7 @@ export function QuizPage() {
     }
     navigate('/results', { state: { result, config } });
   };
+  const restoredState = restored && config === restored.config ? restored.state : null;
 
   const isDaily = navState?.presetMode === 'daily' || config?.mode === 'daily';
 
@@ -92,12 +101,12 @@ export function QuizPage() {
         </div>
       );
     }
-    return <QuizPlayPage config={config} onFinish={handleFinish} />;
+    return <QuizPlayPage config={config} onFinish={handleFinish} restored={restoredState} />;
   }
 
   if (!config) {
     return <QuizSetupPage presetMode={navState?.presetMode} onStart={setConfig} />;
   }
 
-  return <QuizPlayPage config={config} onFinish={handleFinish} />;
+  return <QuizPlayPage config={config} onFinish={handleFinish} restored={restoredState} />;
 }

@@ -54,6 +54,13 @@ export interface Translations {
     stats: string;
     achievements: string;
     settings: string;
+    privacy: string;
+    terms: string;
+  };
+  notFound: {
+    title: string;
+    description: string;
+    backHome: string;
   };
   theme: {
     toggleToDark: string;
@@ -651,8 +658,14 @@ export interface Translations {
     disconnected: {
       title: string;
       reconnectButton: string;
+      leaveButton: string;
+    };
+    leave: {
+      button: string;
+      confirm: string;
     };
     result: {
+      xpGained: string;
       victory: string;
       defeat: string;
       draw: string;

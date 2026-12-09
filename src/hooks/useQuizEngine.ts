@@ -14,8 +14,9 @@ import {
 } from '../utils/questionGenerator';
 import { buildCapitalQuestionSet } from '../utils/capitalQuestionGenerator';
 import { computeAnswerScore } from '../utils/scoring';
+import { saveQuizSession } from '../utils/quizSession';
 
-interface QuizState {
+export interface QuizState {
   questions: Question[];
   currentIndex: number;
   score: number;
@@ -118,8 +119,9 @@ function buildInitialState(questions: Question[], config: QuizConfig): QuizState
   };
 }
 
-export function useQuizEngine(config: QuizConfig) {
+export function useQuizEngine(config: QuizConfig, restored: QuizState | null = null) {
   const questions = useMemo(() => {
+    if (restored) return restored.questions;
     if (config.quizType === 'capital') {
       const pool = getFilteredPool(config.difficulty, config.continent);
       const targetCount = config.mode === 'all' || config.mode === 'time' ? pool.length : config.questionCount;
@@ -138,8 +140,20 @@ export function useQuizEngine(config: QuizConfig) {
   }, []);
 
   const [state, dispatch] = useReducer(reducer, undefined, () =>
-    buildInitialState(questions, config),
+    // Dopo un refresh il tempo-per-domanda riparte da ora (il tempo trascorso
+    // a pagina chiusa non va contato come risposta lenta).
+    restored ? { ...restored, questionStartedAt: Date.now() } : buildInitialState(questions, config),
   );
+
+  // Salva la partita in corso (sessionStorage) per sopravvivere a un refresh.
+  // Per le modalita' a tempo si salva ogni 5 s invece che a ogni tick.
+  const sessionKind = config.quizType === 'capital' ? 'capital' : 'flag';
+  const timeBucket = state.timeRemaining === null ? null : Math.floor(state.timeRemaining / 5);
+  useEffect(() => {
+    if (state.status === 'finished') return;
+    saveQuizSession(sessionKind, { config, state });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionKind, state.status, state.currentIndex, timeBucket]);
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 

@@ -78,7 +78,9 @@ export interface DuelState {
  */
 export type DuelEngineEvent =
   | { type: 'OPPONENT_JOINED'; name: string }
-  | { type: 'PLAYER_READY'; playerId: DuelPlayerId }
+  // `ready` assente = true. Il transport reale emette anche ready:false
+  // (reset del Pronto a un nuovo ingresso in stanza, vedi reset_duel_ready).
+  | { type: 'PLAYER_READY'; playerId: DuelPlayerId; ready?: boolean }
   | { type: 'COUNTDOWN_STARTED'; endsAt: number }
   | { type: 'ROUND_STARTED'; questionIndex: number; roundStartedAt: number }
   // questionIndex e' la domanda a cui la risposta appartiene realmente, non

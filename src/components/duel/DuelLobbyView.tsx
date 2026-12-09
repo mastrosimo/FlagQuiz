@@ -2,6 +2,7 @@ import { Card } from '../common/Card';
 import { Button } from '../common/Button';
 import { DuelCodeDisplay } from './DuelCodeDisplay';
 import { DuelMockControls } from './DuelMockControls';
+import { DuelLeaveButton } from './DuelLeaveButton';
 import { useDuelSession } from '../../duel/useDuelSession';
 import { useTranslation } from '../../i18n/useTranslation';
 
@@ -74,6 +75,10 @@ export function DuelLobbyView() {
           </div>
         )}
       </Card>
+
+      <div className="mt-4 text-center">
+        <DuelLeaveButton />
+      </div>
 
       {mockControls && <DuelMockControls controls={mockControls} showJoin={!opponent.connected} />}
     </div>

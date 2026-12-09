@@ -12,6 +12,8 @@ export function Footer() {
     { to: '/stats', label: t('footer.stats') },
     { to: '/achievements', label: t('footer.achievements') },
     { to: '/settings', label: t('footer.settings') },
+    { to: '/privacy', label: t('footer.privacy') },
+    { to: '/terms', label: t('footer.terms') },
   ];
 
   return (

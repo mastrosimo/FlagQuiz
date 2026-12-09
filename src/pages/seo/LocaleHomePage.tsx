@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, useNavigate, useParams, Navigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { SUPPORTED_LOCALES, type Locale } from '../../i18n/types';
 import { translate } from '../../i18n/translate';
@@ -10,10 +10,11 @@ import { buildHomeJsonLd } from '../../seo/jsonLd';
 import { useSeoMeta } from '../../seo/useSeoMeta';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
+import { NotFoundPage } from '../NotFoundPage';
 
 export function LocaleHomeRoute() {
   const { locale = '' } = useParams();
-  if (!SUPPORTED_LOCALES.includes(locale as Locale)) return <Navigate to="/" replace />;
+  if (!SUPPORTED_LOCALES.includes(locale as Locale)) return <NotFoundPage />;
   return <LocaleHomePage locale={locale as Locale} />;
 }
 

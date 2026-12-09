@@ -26,29 +26,31 @@ export function OnlinePage() {
   const [joinCode, setJoinCode] = useState('');
   const [joinError, setJoinError] = useState(false);
 
-  const goToLogin = () => navigate(withNext('/login', '/online'));
+  // Da sloggati il codice (gia' generato o digitato) viaggia in ?next=, cosi'
+  // dopo login/registrazione si entra direttamente nella stanza.
+  const goToLogin = (next: string) => navigate(withNext('/login', next));
 
   const handleCreate = () => {
+    const code = generateMatchCode();
     if (authStatus !== 'authenticated') {
-      goToLogin();
+      goToLogin(`/1vs1/${code}?intent=create`);
       return;
     }
-    const code = generateMatchCode();
     navigate(`/1vs1/${code}`, { state: { intent: 'create' } });
   };
 
   const handleJoin = (event: FormEvent) => {
     event.preventDefault();
-    if (authStatus !== 'authenticated') {
-      goToLogin();
-      return;
-    }
     const code = normalizeMatchCode(joinCode);
     if (!isValidMatchCode(code)) {
       setJoinError(true);
       return;
     }
     setJoinError(false);
+    if (authStatus !== 'authenticated') {
+      goToLogin(`/1vs1/${code}`);
+      return;
+    }
     navigate(`/1vs1/${code}`, { state: { intent: 'join' } });
   };
 

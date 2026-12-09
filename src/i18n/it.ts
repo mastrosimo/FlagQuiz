@@ -45,6 +45,13 @@ export const it: Translations = {
     stats: 'Statistiche',
     achievements: 'Obiettivi',
     settings: 'Impostazioni',
+    privacy: 'Privacy',
+    terms: 'Termini',
+  },
+  notFound: {
+    title: 'Pagina non trovata',
+    description: 'La pagina che cerchi non esiste o è stata spostata.',
+    backHome: 'Torna alla home',
   },
   theme: {
     toggleToDark: 'Attiva tema scuro',
@@ -649,8 +656,14 @@ export const it: Translations = {
     disconnected: {
       title: 'Avversario disconnesso',
       reconnectButton: '🧪 Simula riconnessione',
+      leaveButton: 'Torna a Online',
+    },
+    leave: {
+      button: 'Abbandona partita',
+      confirm: 'Vuoi davvero abbandonare la partita? L\'avversario vedrà che te ne sei andato.',
     },
     result: {
+      xpGained: 'XP guadagnati: +{{xp}} XP',
       victory: '🏆 Hai vinto',
       defeat: '💀 Hai perso',
       draw: '🤝 Pareggio',

@@ -114,7 +114,7 @@ export function duelReducer(state: DuelState, event: DuelEngineEvent): DuelState
         ...state,
         players: {
           ...state.players,
-          [event.playerId]: { ...state.players[event.playerId], ready: true },
+          [event.playerId]: { ...state.players[event.playerId], ready: event.ready ?? true },
         },
       };
 

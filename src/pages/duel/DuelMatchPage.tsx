@@ -49,7 +49,12 @@ export function DuelMatchPage() {
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
-  const intent = (location.state as DuelNavState | null)?.intent === 'create' ? 'create' : 'join';
+  // intent arriva da location.state (navigazione interna) oppure da ?intent=create
+  // (redirect post-login: lo state non sopravvive a login/registrazione).
+  const wantsCreate =
+    (location.state as DuelNavState | null)?.intent === 'create' ||
+    new URLSearchParams(location.search).get('intent') === 'create';
+  const intent = wantsCreate ? 'create' : 'join';
   const code = normalizeMatchCode(rawCode ?? '');
 
   if (!isValidMatchCode(code)) {

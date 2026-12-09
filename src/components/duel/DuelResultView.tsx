@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../common/Card';
@@ -7,6 +8,7 @@ import { useDuelSession } from '../../duel/useDuelSession';
 import type { DuelAnswerRecord, DuelPlayerState } from '../../duel/types';
 import { BOT_DIFFICULTY_LABEL_KEY } from '../../duel/botDifficulty';
 import { useTranslation } from '../../i18n/useTranslation';
+import { awardDuelXp } from '../../duel/duelXp';
 
 function answerIcon(record: DuelAnswerRecord | null): string {
   if (!record) return '—';
@@ -25,6 +27,15 @@ export function DuelResultView() {
   const { t, locale } = useTranslation();
   const navigate = useNavigate();
   const { local, opponent } = state.players;
+  const isRealMatch = !state.match.botDifficulty && !mockControls;
+
+  // XP della sfida online (una sola volta per partita, vedi duelXp).
+  const [xpGained, setXpGained] = useState<number | null>(null);
+  useEffect(() => {
+    if (!isRealMatch || state.phase === 'rematch' || state.winnerId == null) return;
+    setXpGained(awardDuelXp(state.match.code, local.correctCount, local.bestStreak));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isRealMatch, state.match.code, state.winnerId]);
 
   const outcomeKey =
     state.winnerId === 'local' ? 'duel.result.victory' : state.winnerId === 'opponent' ? 'duel.result.defeat' : 'duel.result.draw';
@@ -59,6 +70,12 @@ export function DuelResultView() {
         {botDifficulty && (
           <p className="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">
             {t('duel.bot.resultDifficultyLabel', { difficulty: t(BOT_DIFFICULTY_LABEL_KEY[botDifficulty]) })}
+          </p>
+        )}
+
+        {xpGained != null && (
+          <p className="mt-3 text-sm font-bold text-brand-600 dark:text-brand-400">
+            {t('duel.result.xpGained', { xp: xpGained })}
           </p>
         )}
 
